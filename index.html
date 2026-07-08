@@ -1,0 +1,664 @@
+<!DOCTYPE html>
+<!--
+Created using JS Bin
+http://jsbin.com
+
+Copyright (c) 2026 by anonymous (http://jsbin.com/fugotoviga/1/edit)
+
+Released under the MIT license: http://jsbin.mit-license.org
+-->
+<meta name="robots" content="noindex">
+<html lang="tr">
+<head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Stüdyo Nova — Oyun & Otomasyon</title>
+    <!-- Google Fonts & Font Awesome -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,600;14..32,700;14..32,800;14..32,900&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0-beta3/css/all.min.css" />
+    <style>
+        /* ===== RESET & BASE ===== */
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Inter', sans-serif;
+            background: #f0f5fa;
+            color: #142b3b;
+            line-height: 1.6;
+            overflow-x: hidden;
+        }
+        a {
+            text-decoration: none;
+            color: inherit;
+        }
+        .container {
+            max-width: 1280px;
+            margin: 0 auto;
+            padding: 0 30px;
+        }
+
+        /* ===== 3D ARKA PLAN SÜSLEMELERİ ===== */
+        .scene-3d {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            pointer-events: none;
+            z-index: 0;
+            overflow: hidden;
+        }
+        .scene-3d .shape {
+            position: absolute;
+            border-radius: 50%;
+            opacity: 0.07;
+            will-change: transform, opacity;
+        }
+        .shape.sphere {
+            background: radial-gradient(circle at 30% 30%, #4a8db0, #1a4f6a);
+            box-shadow: 0 30px 80px rgba(0, 40, 70, 0.20);
+        }
+        .shape.torus {
+            background: radial-gradient(circle at 40% 40%, #5ba0c9, #1f5570);
+            box-shadow: 0 0 0 2px rgba(120, 200, 240, 0.08), 0 30px 70px rgba(0, 30, 60, 0.25);
+            transform: rotateX(25deg) rotateY(15deg);
+        }
+        .shape.ring {
+            background: transparent;
+            border: 3px solid rgba(100, 185, 225, 0.12);
+            box-shadow: 0 0 50px rgba(50, 150, 200, 0.06), inset 0 0 50px rgba(50, 150, 200, 0.03);
+            transform: rotateX(40deg) rotateY(10deg);
+        }
+        .shape-1 { width: 400px; height: 400px; top: -8%; right: -5%; }
+        .shape-2 { width: 280px; height: 280px; bottom: 5%; left: -4%; opacity: 0.05; }
+        .shape-3 { width: 550px; height: 550px; bottom: -18%; right: 2%; opacity: 0.04; }
+        .shape-4 { width: 200px; height: 200px; top: 18%; left: 6%; border-color: rgba(100,200,240,0.10); }
+        .shape-5 { width: 160px; height: 160px; bottom: 28%; right: 10%; opacity: 0.06; }
+
+        /* ===== HEADER — cam efekti ===== */
+        header {
+            position: relative;
+            z-index: 10;
+            padding: 22px 0 18px;
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(14px) saturate(180%);
+            -webkit-backdrop-filter: blur(14px) saturate(180%);
+            border-bottom: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 8px 32px rgba(0, 20, 40, 0.06);
+        }
+        .header-inner {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+        .logo {
+            font-size: 1.9rem;
+            font-weight: 900;
+            letter-spacing: -0.02em;
+            background: linear-gradient(145deg, #154a63, #2a7a9e);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo i {
+            color: #2a7a9e;
+            margin-right: 10px;
+            font-size: 2rem;
+            background: linear-gradient(135deg, #e1f0fa, #b6d9ec);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .logo span {
+            font-weight: 300;
+            color: #1f5a78;
+            background: none;
+            -webkit-background-clip: unset;
+            background-clip: unset;
+        }
+        nav a {
+            margin-left: 32px;
+            font-weight: 600;
+            font-size: 0.95rem;
+            color: #1a4359;
+            transition: 0.2s;
+            border-bottom: 2px solid transparent;
+            padding-bottom: 4px;
+        }
+        nav a:hover {
+            color: #083040;
+            border-bottom-color: #2a7a9e;
+        }
+        nav a i {
+            margin-right: 8px;
+            color: #3a8fb0;
+        }
+
+        /* ===== HERO ===== */
+        .hero {
+            position: relative;
+            z-index: 10;
+            display: flex;
+            flex-wrap: wrap;
+            align-items: center;
+            justify-content: space-between;
+            padding: 50px 0 60px;
+            gap: 30px;
+        }
+        .hero-content {
+            flex: 1 1 460px;
+        }
+        .hero-content .badge {
+            display: inline-block;
+            background: rgba(42, 122, 158, 0.10);
+            backdrop-filter: blur(4px);
+            padding: 6px 22px;
+            border-radius: 40px;
+            font-size: 0.75rem;
+            font-weight: 700;
+            letter-spacing: 1.2px;
+            text-transform: uppercase;
+            color: #1a5a7a;
+            border: 1px solid rgba(42, 122, 158, 0.15);
+            margin-bottom: 18px;
+        }
+        .hero-content h1 {
+            font-size: 3.6rem;
+            font-weight: 900;
+            line-height: 1.08;
+            letter-spacing: -0.02em;
+            background: linear-gradient(145deg, #0b3349, #1b668a);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+            margin-bottom: 16px;
+        }
+        .hero-content h1 .highlight {
+            background: linear-gradient(145deg, #c44569, #e87a9b);
+            -webkit-background-clip: text;
+            background-clip: text;
+            color: transparent;
+        }
+        .hero-content p {
+            font-size: 1.15rem;
+            color: #2a4b61;
+            max-width: 520px;
+            margin-bottom: 32px;
+            font-weight: 400;
+            line-height: 1.7;
+        }
+        .btn-group {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 16px;
+        }
+        .btn {
+            display: inline-flex;
+            align-items: center;
+            gap: 12px;
+            padding: 14px 34px;
+            border-radius: 50px;
+            font-weight: 700;
+            font-size: 0.95rem;
+            transition: all 0.25s;
+            border: none;
+            cursor: pointer;
+            background: white;
+            color: #1a4b66;
+            box-shadow: 0 4px 20px rgba(0,0,0,0.02);
+            border: 1px solid rgba(255,255,255,0.5);
+            backdrop-filter: blur(6px);
+            background: rgba(255,255,255,0.35);
+        }
+        .btn-primary {
+            background: linear-gradient(135deg, #1e6c8f, #134b66);
+            color: white;
+            border: none;
+            box-shadow: 0 12px 30px rgba(20, 80, 120, 0.25);
+        }
+        .btn-primary:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(10, 60, 100, 0.30);
+            background: linear-gradient(135deg, #207c9e, #14526e);
+        }
+        .btn-outline {
+            background: rgba(255,255,255,0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(42, 122, 158, 0.20);
+        }
+        .btn-outline:hover {
+            background: rgba(255,255,255,0.35);
+            transform: translateY(-4px);
+            box-shadow: 0 16px 30px rgba(0,0,0,0.04);
+        }
+        .btn-accent {
+            background: linear-gradient(135deg, #c44569, #a83255);
+            color: white;
+            border: none;
+            box-shadow: 0 12px 30px rgba(180, 50, 80, 0.25);
+        }
+        .btn-accent:hover {
+            transform: translateY(-4px) scale(1.02);
+            box-shadow: 0 20px 40px rgba(160, 40, 70, 0.30);
+        }
+
+        /* ===== 3D KÜP (oyun/stilist temalı) ===== */
+        .hero-visual {
+            flex: 1 1 280px;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            position: relative;
+            min-height: 300px;
+        }
+        .cube-wrapper {
+            width: 280px;
+            height: 280px;
+            position: relative;
+            perspective: 900px;
+        }
+        .cube {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            transform-style: preserve-3d;
+            animation: rotateCube 22s infinite linear;
+        }
+        .cube-face {
+            position: absolute;
+            width: 150px;
+            height: 150px;
+            background: rgba(255, 255, 255, 0.15);
+            backdrop-filter: blur(10px);
+            border: 1px solid rgba(255,255,255,0.20);
+            border-radius: 28px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 2.6rem;
+            color: #1a5a7a;
+            box-shadow: 0 20px 50px rgba(0, 20, 50, 0.06);
+            left: 50%;
+            top: 50%;
+            margin-left: -75px;
+            margin-top: -75px;
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            transition: 0.2s;
+        }
+        .cube-face i {
+            filter: drop-shadow(0 4px 12px rgba(0,40,70,0.10));
+        }
+        .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(110px); }
+        .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(110px); }
+        .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(110px); }
+        .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(110px); }
+        .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(110px); }
+        .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(110px); }
+
+        @keyframes rotateCube {
+            0% { transform: rotateX(0deg) rotateY(0deg) rotateZ(0deg); }
+            100% { transform: rotateX(360deg) rotateY(720deg) rotateZ(360deg); }
+        }
+
+        /* ===== ÜRÜNLER / OYUNLAR ===== */
+        .products {
+            position: relative;
+            z-index: 10;
+            padding: 50px 0 70px;
+        }
+        .section-title {
+            font-size: 2.4rem;
+            font-weight: 800;
+            letter-spacing: -0.02em;
+            color: #0e3349;
+            margin-bottom: 6px;
+        }
+        .section-sub {
+            color: #3f6b84;
+            font-size: 1.05rem;
+            margin-bottom: 40px;
+            max-width: 600px;
+        }
+        .card-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+            gap: 35px;
+        }
+        .card-3d {
+            background: rgba(255, 255, 255, 0.20);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border-radius: 40px;
+            padding: 32px 28px 30px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 20, 40, 0.03);
+            transition: all 0.4s cubic-bezier(0.2, 0.9, 0.3, 1.2);
+            transform: perspective(800px) rotateX(0deg) rotateY(0deg) scale(1);
+            cursor: default;
+            position: relative;
+            overflow: hidden;
+        }
+        .card-3d::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            left: -50%;
+            width: 200%;
+            height: 200%;
+            background: radial-gradient(circle at 30% 30%, rgba(120,200,240,0.03), transparent 70%);
+            pointer-events: none;
+        }
+        .card-3d:hover {
+            transform: perspective(800px) rotateX(2deg) rotateY(4deg) translateY(-10px) scale(1.02);
+            box-shadow: 0 40px 70px rgba(10, 50, 80, 0.10);
+            border-color: rgba(255, 255, 255, 0.45);
+            background: rgba(255, 255, 255, 0.30);
+        }
+        .card-3d .icon {
+            font-size: 2.2rem;
+            color: #1f6a8a;
+            margin-bottom: 16px;
+            display: inline-block;
+            background: rgba(42, 122, 158, 0.06);
+            padding: 12px 14px;
+            border-radius: 24px;
+            backdrop-filter: blur(4px);
+            border: 1px solid rgba(42, 122, 158, 0.08);
+        }
+        .card-3d .badge-game {
+            display: inline-block;
+            font-size: 0.65rem;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            background: rgba(196, 69, 105, 0.10);
+            color: #a83255;
+            padding: 3px 14px;
+            border-radius: 30px;
+            border: 1px solid rgba(196, 69, 105, 0.10);
+            margin-top: 6px;
+        }
+        .card-3d h3 {
+            font-size: 1.4rem;
+            font-weight: 700;
+            margin: 10px 0 8px;
+            color: #103a50;
+        }
+        .card-3d p {
+            color: #2f5a74;
+            font-weight: 400;
+            line-height: 1.6;
+            font-size: 0.95rem;
+        }
+        .card-3d .store-link {
+            margin-top: 18px;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+            font-weight: 600;
+            color: #1a6a8a;
+            border-bottom: 2px solid transparent;
+            transition: 0.2s;
+        }
+        .card-3d .store-link:hover {
+            border-bottom-color: #1a6a8a;
+        }
+
+        /* ===== OTOMASYON ÇÖZÜMLERİ ===== */
+        .automation {
+            position: relative;
+            z-index: 10;
+            padding: 30px 0 60px;
+        }
+        .auto-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 30px;
+            margin-top: 10px;
+        }
+        .auto-item {
+            background: rgba(255, 255, 255, 0.12);
+            backdrop-filter: blur(8px);
+            border-radius: 32px;
+            padding: 26px 24px;
+            border: 1px solid rgba(255, 255, 255, 0.15);
+            transition: 0.25s;
+        }
+        .auto-item:hover {
+            background: rgba(255, 255, 255, 0.22);
+            transform: translateY(-6px);
+            box-shadow: 0 20px 40px rgba(0,0,0,0.02);
+        }
+        .auto-item i {
+            font-size: 2rem;
+            color: #1f6a8a;
+            margin-bottom: 12px;
+        }
+        .auto-item h4 {
+            font-size: 1.2rem;
+            font-weight: 700;
+            color: #0e405a;
+        }
+        .auto-item p {
+            color: #2f5a74;
+            font-size: 0.95rem;
+        }
+
+        /* ===== FOOTER ===== */
+        footer {
+            position: relative;
+            z-index: 10;
+            padding: 35px 0 25px;
+            border-top: 1px solid rgba(255,255,255,0.15);
+            backdrop-filter: blur(6px);
+            background: rgba(255, 255, 255, 0.05);
+            margin-top: 10px;
+        }
+        .footer-inner {
+            display: flex;
+            justify-content: space-between;
+            flex-wrap: wrap;
+            align-items: center;
+        }
+        .footer-inner p {
+            color: #1f4b63;
+            font-weight: 400;
+            font-size: 0.9rem;
+        }
+        .social a {
+            color: #1f5a78;
+            margin-left: 22px;
+            font-size: 1.2rem;
+            transition: 0.2s;
+        }
+        .social a:hover {
+            color: #0e405a;
+            transform: scale(1.1);
+        }
+
+        /* ===== RESPONSIVE ===== */
+        @media (max-width: 768px) {
+            .hero-content h1 { font-size: 2.5rem; }
+            .header-inner { flex-direction: column; gap: 12px; }
+            nav a { margin: 0 10px; font-size: 0.85rem; }
+            .cube-wrapper { width: 200px; height: 200px; }
+            .cube-face { width: 110px; height: 110px; margin-left: -55px; margin-top: -55px; font-size: 1.8rem; }
+            .cube-face:nth-child(1) { transform: rotateY(0deg) translateZ(82px); }
+            .cube-face:nth-child(2) { transform: rotateY(90deg) translateZ(82px); }
+            .cube-face:nth-child(3) { transform: rotateY(180deg) translateZ(82px); }
+            .cube-face:nth-child(4) { transform: rotateY(-90deg) translateZ(82px); }
+            .cube-face:nth-child(5) { transform: rotateX(90deg) translateZ(82px); }
+            .cube-face:nth-child(6) { transform: rotateX(-90deg) translateZ(82px); }
+            .shape-1, .shape-2, .shape-3, .shape-4, .shape-5 { display: none; }
+            .card-grid { gap: 20px; }
+        }
+        @media (max-width: 480px) {
+            .hero-content h1 { font-size: 2.0rem; }
+            .btn { padding: 12px 22px; font-size: 0.85rem; }
+        }
+    </style>
+</head>
+<body>
+
+    <!-- ===== 3D ARKA PLAN ===== -->
+    <div class="scene-3d">
+        <div class="shape sphere shape-1"></div>
+        <div class="shape torus shape-2"></div>
+        <div class="shape ring shape-3"></div>
+        <div class="shape ring shape-4"></div>
+        <div class="shape sphere shape-5"></div>
+    </div>
+
+    <!-- ===== HEADER ===== -->
+    <header>
+        <div class="container header-inner">
+            <div class="logo">
+                <i class="fas fa-crown"></i> Nova<span>Studio</span>
+            </div>
+            <nav>
+                <a href="#"><i class="fas fa-gamepad"></i> Oyunlar</a>
+                <a href="#"><i class="fas fa-robot"></i> Otomasyon</a>
+                <a href="#"><i class="fas fa-store"></i> Play Store</a>
+                <a href="#"><i class="fas fa-envelope"></i> İletişim</a>
+            </nav>
+        </div>
+    </header>
+
+    <!-- ===== HERO ===== -->
+    <section class="hero container">
+        <div class="hero-content">
+            <span class="badge"><i class="fas fa-star"></i> Stüdyo Nova — 2026</span>
+            <h1>Oyunlar, <span class="highlight">stil</span> ve <br />akıllı otomasyon</h1>
+            <p>Play Store'da yayınladığımız stilist oyunlarımız ile eğlendirirken, kurumsal otomasyon çözümlerimizle işinizi geleceğe taşıyoruz.</p>
+            <div class="btn-group">
+                <a href="#" class="btn btn-primary"><i class="fas fa-rocket"></i> Oyunları Keşfet</a>
+                <a href="#" class="btn btn-accent"><i class="fas fa-cogs"></i> Otomasyon</a>
+                <a href="#" class="btn btn-outline"><i class="fas fa-play-circle"></i> Tanıtım</a>
+            </div>
+        </div>
+        <div class="hero-visual">
+            <div class="cube-wrapper">
+                <div class="cube">
+                    <div class="cube-face"><i class="fas fa-tshirt"></i></div>
+                    <div class="cube-face"><i class="fas fa-palette"></i></div>
+                    <div class="cube-face"><i class="fas fa-magic"></i></div>
+                    <div class="cube-face"><i class="fas fa-robot"></i></div>
+                    <div class="cube-face"><i class="fas fa-crown"></i></div>
+                    <div class="cube-face"><i class="fas fa-mobile-alt"></i></div>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== OYUNLAR / ÜRÜNLER ===== -->
+    <section class="products container">
+        <h2 class="section-title">Play Store'da yayında</h2>
+        <p class="section-sub">Stilist oyunlarımız ile milyonlarca kullanıcıya ulaşıyor, eğlenceyi ve yaratıcılığı buluşturuyoruz.</p>
+        <div class="card-grid">
+            <div class="card-3d">
+                <div class="icon"><i class="fas fa-tshirt"></i></div>
+                <span class="badge-game"><i class="fas fa-star"></i> 4.8 · Stil</span>
+                <h3>Glamour Wardrobe</h3>
+                <p>Binlerce kombin, aksesuar ve stil seçeneği ile modanın kalbinde yer alın. Günlük görevler ve yarışmalar.</p>
+                <a href="#" class="store-link"><i class="fab fa-google-play"></i> Play Store'da İncele</a>
+            </div>
+            <div class="card-3d">
+                <div class="icon"><i class="fas fa-crown"></i></div>
+                <span class="badge-game"><i class="fas fa-star"></i> 4.9 · Giydirme</span>
+                <h3>Royal Dress Up</h3>
+                <p>Kraliyet tarzı giydirme oyunu. Yüzlerce elbise, takı ve saç modeli ile kendi prensesinizi yaratın.</p>
+                <a href="#" class="store-link"><i class="fab fa-google-play"></i> Play Store'da İncele</a>
+            </div>
+            <div class="card-3d">
+                <div class="icon"><i class="fas fa-palette"></i></div>
+                <span class="badge-game"><i class="fas fa-star"></i> 4.7 · Yaratıcı</span>
+                <h3>Style Studio</h3>
+                <p>Kendi moda koleksiyonunuzu tasarlayın, kombinlerinizi paylaşın ve topluluğun beğenisini kazanın.</p>
+                <a href="#" class="store-link"><i class="fab fa-google-play"></i> Play Store'da İncele</a>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== OTOMASYON ÇÖZÜMLERİ ===== -->
+    <section class="automation container">
+        <h2 class="section-title">Otomasyon ile işinizi büyütün</h2>
+        <p class="section-sub">Stüdyo Nova olarak oyun geliştirmenin yanı sıra, işletmelere özel akıllı otomasyon çözümleri sunuyoruz.</p>
+        <div class="auto-grid">
+            <div class="auto-item">
+                <i class="fas fa-robot"></i>
+                <h4>Akıllı İş Akışı</h4>
+                <p>Tekrarlayan işleri otomatikleştirin, verimliliği artırın.</p>
+            </div>
+            <div class="auto-item">
+                <i class="fas fa-chart-line"></i>
+                <h4>Veri Analizi</h4>
+                <p>Gerçek zamanlı raporlar ile iş kararlarınızı veriyle güçlendirin.</p>
+            </div>
+            <div class="auto-item">
+                <i class="fas fa-cloud-upload-alt"></i>
+                <h4>API Entegrasyonu</h4>
+                <p>Mevcut sistemlerinize kolayca bağlanan özel çözümler.</p>
+            </div>
+            <div class="auto-item">
+                <i class="fas fa-shield-alt"></i>
+                <h4>Güvenlik & Uyum</h4>
+                <p>KVKK ve GDPR uyumlu, güvenli otomasyon altyapısı.</p>
+            </div>
+        </div>
+    </section>
+
+    <!-- ===== FOOTER ===== -->
+    <footer>
+        <div class="container footer-inner">
+            <p>&copy; 2026 Stüdyo Nova — oyun & otomasyon. Tüm hakları saklıdır.</p>
+            <div class="social">
+                <a href="#"><i class="fab fa-linkedin-in"></i></a>
+                <a href="#"><i class="fab fa-twitter"></i></a>
+                <a href="#"><i class="fab fa-instagram"></i></a>
+                <a href="#"><i class="fab fa-youtube"></i></a>
+            </div>
+        </div>
+    </footer>
+
+    <!-- ===== JS: 3D Hover & Parallax ===== -->
+    <script>
+        (function() {
+            // Kartlara 3D hover efekti
+            const cards = document.querySelectorAll('.card-3d');
+            cards.forEach(card => {
+                card.addEventListener('mousemove', function(e) {
+                    const rect = this.getBoundingClientRect();
+                    const x = e.clientX - rect.left - rect.width / 2;
+                    const y = e.clientY - rect.top - rect.height / 2;
+                    const rotateX = (y / rect.height) * 6;
+                    const rotateY = (x / rect.width) * 6;
+                    this.style.transform = `perspective(800px) rotateX(${-rotateX}deg) rotateY(${rotateY}deg) translateY(-8px) scale(1.02)`;
+                });
+                card.addEventListener('mouseleave', function() {
+                    this.style.transform = 'perspective(800px) rotateX(0deg) rotateY(0deg) translateY(0px) scale(1)';
+                });
+            });
+
+            // Arka plan şekillerinde fare ile hafif hareket (paralaks)
+            const shapes = document.querySelectorAll('.shape');
+            document.addEventListener('mousemove', function(e) {
+                const x = (e.clientX / window.innerWidth - 0.5) * 8;
+                const y = (e.clientY / window.innerHeight - 0.5) * 8;
+                shapes.forEach((shape, index) => {
+                    const speed = 0.02 + (index * 0.008);
+                    shape.style.transform = `translate(${x * speed}px, ${y * speed}px)`;
+                });
+            });
+        })();
+    </script>
+
+</body>
+</html>
